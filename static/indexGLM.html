@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepTalk 心理访谈系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #e4e4e4;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 30px;
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            color: #888;
+            font-size: 1rem;
+        }
+        
+        .input-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .input-section h2 {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: #00d4ff;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #ccc;
+        }
+        
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            background: rgba(0,0,0,0.3);
+            color: #fff;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #00d4ff;
+            box-shadow: 0 0 20px rgba(0,212,255,0.2);
+        }
+        
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        
+        .questions-grid {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .btn {
+            padding: 16px 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+            color: #fff;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0,212,255,0.3);
+        }
+        
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .chat-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: none;
+        }
+        
+        .chat-section.active {
+            display: block;
+        }
+        
+        .chat-section h2 {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: #00d4ff;
+        }
+        
+        .chat-container {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 15px 20px;
+            border-radius: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .message-interviewer {
+            background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(0,212,255,0.1));
+            border-left: 4px solid #00d4ff;
+        }
+        
+        .message-interviewee {
+            background: linear-gradient(135deg, rgba(123,44,191,0.2), rgba(123,44,191,0.1));
+            border-left: 4px solid #7b2cbf;
+        }
+        
+        .message-status {
+            background: rgba(255,193,7,0.2);
+            border-left: 4px solid #ffc107;
+            text-align: center;
+            font-weight: 500;
+        }
+        
+        .message-error {
+            background: rgba(244,67,54,0.2);
+            border-left: 4px solid #f44336;
+        }
+        
+        .message-sender {
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .message-interviewer .message-sender { color: #00d4ff; }
+        .message-interviewee .message-sender { color: #b366e8; }
+        .message-status .message-sender { color: #ffc107; }
+        .message-error .message-sender { color: #f44336; }
+        
+        .result-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: none;
+        }
+        
+        .result-section.active {
+            display: block;
+        }
+        
+        .result-section h2 {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: #00d4ff;
+            text-align: center;
+        }
+        
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .result-table th, .result-table td {
+            padding: 15px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .result-table th {
+            background: rgba(0,212,255,0.2);
+            color: #00d4ff;
+            font-weight: 600;
+        }
+        
+        .result-table td {
+            background: rgba(0,0,0,0.2);
+        }
+        
+        .score-good { color: #4caf50; }
+        .score-medium { color: #ffc107; }
+        .score-bad { color: #f44336; }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #00d4ff;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .status-bar {
+            text-align: center;
+            padding: 10px;
+            color: #888;
+            font-size: 0.9rem;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 30px 0;
+            color: #666;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧠 DeepTalk 心理访谈系统</h1>
+            <p>双大模型交互模拟心理学访谈辅助装置</p>
+        </header>
+        
+        <section class="input-section">
+            <h2>📋 访谈配置</h2>
+            
+            <div class="form-group">
+                <label for="personaId">受试者人设编号 (1-1000)</label>
+                <input type="number" id="personaId" min="1" max="1000" placeholder="请输入人设编号，例如: 1">
+            </div>
+            
+            <div class="questions-grid">
+                <div class="form-group">
+                    <label for="question1">问题 1 (压力事件)</label>
+                    <textarea id="question1" placeholder="能和我分享一下你最近几个月经历过的一次压力最大、或最让你感到内耗和焦虑的事件吗？当时具体发生了什么？"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="question2">问题 2 (情绪应对)</label>
+                    <textarea id="question2" placeholder="面对那种失控或高压的情况，你内心最真实的感受是什么？你是如何应对那种负面情绪的？"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="question3">问题 3 (社交场景)</label>
+                    <textarea id="question3" placeholder="如果把场景换到一个完全陌生的千人大型社交晚宴，里面没有你认识的人，你会倾向于怎么度过那个夜晚？"></textarea>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 25px;">
+                <button class="btn btn-primary" id="startBtn" onclick="startInterview()">
+                    🚀 开始访谈
+                </button>
+            </div>
+        </section>
+        
+        <section class="chat-section" id="chatSection">
+            <h2>💬 访谈过程</h2>
+            <div class="chat-container" id="chatContainer"></div>
+            <div class="status-bar" id="statusBar">等待开始...</div>
+        </section>
+        
+        <section class="result-section" id="resultSection">
+            <h2>📊 评估结果</h2>
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>维度</th>
+                        <th>真实值</th>
+                        <th>预测值</th>
+                        <th>误差</th>
+                    </tr>
+                </thead>
+                <tbody id="resultBody">
+                </tbody>
+            </table>
+        </section>
+        
+        <footer>
+            <p>DeepTalk © 2026 - 基于大五人格理论的临床心理访谈系统</p>
+        </footer>
+    </div>
+    
+    <script>
+        function addMessage(type, message) {
+            const container = document.getElementById('chatContainer');
+            const div = document.createElement('div');
+            div.className = `message message-${type}`;
+            
+            let sender = '';
+            switch(type) {
+                case 'interviewer': sender = '🩺 心理专家'; break;
+                case 'interviewee': sender = '👤 受试者'; break;
+                case 'status': sender = '📢 系统状态'; break;
+                case 'error': sender = '❌ 错误'; break;
+            }
+            
+            div.innerHTML = `
+                <div class="message-sender">${sender}</div>
+                <div class="message-content">${message}</div>
+            `;
+            
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function updateStatus(message) {
+            document.getElementById('statusBar').textContent = message;
+        }
+        
+        function showResult(data) {
+            const section = document.getElementById('resultSection');
+            const tbody = document.getElementById('resultBody');
+            
+            tbody.innerHTML = '';
+            
+            const nDiffClass = data.diff_n <= 0.5 ? 'score-good' : (data.diff_n <= 1 ? 'score-medium' : 'score-bad');
+            const eDiffClass = data.diff_e <= 0.5 ? 'score-good' : (data.diff_e <= 1 ? 'score-medium' : 'score-bad');
+            
+            tbody.innerHTML = `
+                <tr>
+                    <td><strong>神经质 (N)</strong></td>
+                    <td>${data.real_n !== null ? data.real_n : 'N/A'}</td>
+                    <td>${data.pred_n}</td>
+                    <td class="${nDiffClass}">${data.diff_n !== null ? data.diff_n : 'N/A'}</td>
+                </tr>
+                <tr>
+                    <td><strong>外向性 (E)</strong></td>
+                    <td>${data.real_e !== null ? data.real_e : 'N/A'}</td>
+                    <td>${data.pred_e}</td>
+                    <td class="${eDiffClass}">${data.diff_e !== null ? data.diff_e : 'N/A'}</td>
+                </tr>
+            `;
+            
+            section.classList.add('active');
+        }
+        
+        async function startInterview() {
+            const personaId = document.getElementById('personaId').value;
+            const question1 = document.getElementById('question1').value.trim();
+            const question2 = document.getElementById('question2').value.trim();
+            const question3 = document.getElementById('question3').value.trim();
+            
+            if (!personaId) {
+                alert('请输入人设编号！');
+                return;
+            }
+            
+            const questions = [
+                question1 || "能和我分享一下你最近几个月经历过的一次压力最大、或最让你感到内耗和焦虑的事件吗？当时具体发生了什么？",
+                question2 || "面对那种失控或高压的情况，你内心最真实的感受是什么？你是如何应对那种负面情绪的？",
+                question3 || "如果把场景换到一个完全陌生的千人大型社交晚宴，里面没有你认识的人，你会倾向于怎么度过那个夜晚？"
+            ];
+            
+            const startBtn = document.getElementById('startBtn');
+            startBtn.disabled = true;
+            startBtn.innerHTML = '<span class="loading"></span>访谈进行中...';
+            
+            document.getElementById('chatSection').classList.add('active');
+            document.getElementById('chatContainer').innerHTML = '';
+            document.getElementById('resultSection').classList.remove('active');
+            
+            updateStatus('正在连接服务器...');
+            
+            try {
+                const response = await fetch('/api/start_interview', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        persona_id: parseInt(personaId),
+                        questions: questions
+                    })
+                });
+                
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            try {
+                                const data = JSON.parse(line.slice(6));
+                                
+                                switch (data.type) {
+                                    case 'interviewer':
+                                        addMessage('interviewer', data.message);
+                                        updateStatus('专家正在提问...');
+                                        break;
+                                    case 'interviewee':
+                                        addMessage('interviewee', data.message);
+                                        updateStatus('受试者正在回答...');
+                                        break;
+                                    case 'status':
+                                        addMessage('status', data.message);
+                                        updateStatus(data.message);
+                                        break;
+                                    case 'error':
+                                        addMessage('error', data.message);
+                                        updateStatus('发生错误');
+                                        break;
+                                    case 'result':
+                                        showResult(data);
+                                        updateStatus('评估完成！');
+                                        break;
+                                }
+                            } catch (e) {
+                                console.error('Parse error:', e);
+                            }
+                        }
+                    }
+                }
+                
+            } catch (error) {
+                addMessage('error', '连接服务器失败: ' + error.message);
+                updateStatus('连接失败');
+            } finally {
+                startBtn.disabled = false;
+                startBtn.innerHTML = '🚀 开始访谈';
+            }
+        }
+    </script>
+</body>
+</html>
